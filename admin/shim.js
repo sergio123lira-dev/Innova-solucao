@@ -10,29 +10,71 @@
   window.__innovaSb = sb;
 
   // ---------- tela de login ----------
+  const fonte = document.createElement('link');
+  fonte.rel = 'stylesheet';
+  fonte.href = 'https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap';
+  document.head.appendChild(fonte);
+  document.title = 'Central Innova · Innova Solução e Terceirização';
+
   const css = `
-  #innLogin{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;
-    background:#0b1220;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
-  #innLogin form{background:#fff;border-radius:14px;padding:32px 28px;width:min(360px,90vw);box-shadow:0 20px 60px rgba(0,0,0,.4)}
-  #innLogin h1{margin:0 0 4px;font-size:20px;color:#0b1220}
-  #innLogin p{margin:0 0 20px;font-size:13px;color:#5b6570}
-  #innLogin label{display:block;font-size:12px;color:#5b6570;margin:12px 0 4px}
-  #innLogin input{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #cfd6de;border-radius:8px;font-size:15px;background:#fff;color:#0b1220}
-  #innLogin button{margin-top:20px;width:100%;padding:11px;border:0;border-radius:8px;background:#f3a713;color:#0b1220;font-weight:600;font-size:15px;cursor:pointer}
+  #innLogin{position:fixed;inset:0;z-index:2147483000;display:flex;font-family:'Figtree',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f4f6fa}
+  #innLogin .lado{flex:1.1;position:relative;overflow:hidden;color:#fff;display:flex;flex-direction:column;justify-content:space-between;padding:48px 56px;
+    background:radial-gradient(1200px 600px at -10% 110%,rgba(243,91,19,.35),transparent 60%),linear-gradient(150deg,#26518b 0%,#1b3c69 55%,#0f2443 100%)}
+  #innLogin .lado:after{content:'';position:absolute;right:-120px;top:-120px;width:420px;height:420px;border-radius:50%;border:60px solid rgba(255,255,255,.05)}
+  #innLogin .lado img{width:220px;max-width:70%;display:block}
+  #innLogin .lado h2{margin:0 0 14px;font-size:44px;line-height:1.05;font-weight:800;letter-spacing:-.5px}
+  #innLogin .lado h2 span{color:#f35b13}
+  #innLogin .lado .sub{font-size:16px;line-height:1.5;color:rgba(255,255,255,.82);max-width:420px;margin:0}
+  #innLogin .lado ul{list-style:none;padding:0;margin:26px 0 0;display:flex;flex-direction:column;gap:10px;font-size:14px;color:rgba(255,255,255,.9)}
+  #innLogin .lado li:before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:#f35b13;margin-right:10px;vertical-align:middle}
+  #innLogin .lado .rodape{font-size:12px;color:rgba(255,255,255,.55)}
+  #innLogin .form-lado{flex:1;display:flex;align-items:center;justify-content:center;padding:32px}
+  #innLogin form{width:min(380px,100%)}
+  #innLogin form .logo-m{display:none;width:180px;margin:0 auto 26px}
+  #innLogin form h1{margin:0 0 6px;font-size:28px;font-weight:800;color:#14233c;letter-spacing:-.3px}
+  #innLogin form p{margin:0 0 26px;font-size:14px;color:#5b6570}
+  #innLogin label{display:block;font-size:13px;font-weight:600;color:#26518b;margin:16px 0 6px}
+  #innLogin input{width:100%;box-sizing:border-box;padding:13px 14px;border:1.5px solid #d6dde7;border-radius:10px;font:15px 'Figtree',sans-serif;background:#fff;color:#14233c;transition:border-color .15s, box-shadow .15s}
+  #innLogin input:focus{outline:none;border-color:#26518b;box-shadow:0 0 0 4px rgba(38,81,139,.12)}
+  #innLogin button{margin-top:26px;width:100%;padding:14px;border:0;border-radius:10px;background:#f35b13;color:#fff;font:700 15px 'Figtree',sans-serif;cursor:pointer;
+    box-shadow:0 8px 20px rgba(243,91,19,.28);transition:transform .1s, background .15s}
+  #innLogin button:hover{background:#e04e0a}
+  #innLogin button:active{transform:translateY(1px)}
   #innLogin button:disabled{opacity:.6;cursor:default}
-  #innLogin .err{color:#c0392b;font-size:13px;min-height:18px;margin-top:10px}
-  #innSair{position:fixed;right:12px;bottom:12px;z-index:2147482000;padding:6px 12px;border-radius:999px;border:1px solid #cfd6de;
-    background:#fff;color:#0b1220;font:12px -apple-system,sans-serif;cursor:pointer;opacity:.75}
-  #innSair:hover{opacity:1}`;
+  #innLogin .err{color:#c0392b;font-size:13px;min-height:18px;margin-top:12px;text-align:center}
+  #innLogin .seg{margin-top:22px;font-size:12px;color:#8a94a0;text-align:center}
+  @media (max-width:820px){
+    #innLogin .lado{display:none}
+    #innLogin form .logo-m{display:block}
+    #innLogin form h1,#innLogin form p{text-align:center}
+  }
+  #innSair{position:fixed;right:12px;bottom:12px;z-index:2147482000;padding:7px 14px;border-radius:999px;border:0;
+    background:#26518b;color:#fff;font:600 12px 'Figtree',-apple-system,sans-serif;cursor:pointer;opacity:.8}
+  #innSair:hover{opacity:1;background:#f35b13}`;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
   const box = document.createElement('div');
   box.id = 'innLogin';
-  box.innerHTML = `<form autocomplete="on">
-      <h1>Innova · Painel</h1><p>Entre com seu e-mail e senha.</p>
-      <label for="innEmail">E-mail</label><input id="innEmail" type="email" autocomplete="username" required>
-      <label for="innSenha">Senha</label><input id="innSenha" type="password" autocomplete="current-password" required>
-      <button type="submit">Entrar</button><div class="err" id="innErr"></div></form>`;
+  box.innerHTML = `
+    <div class="lado">
+      <img src="/logo-negativo.png" alt="Innova Solução e Terceirização">
+      <div>
+        <h2>Central<br><span>Innova</span></h2>
+        <p class="sub">Propostas, eventos, equipe e financeiro da Innova Solução e Terceirização, tudo num lugar só.</p>
+        <ul><li>Faturamento e lucro por evento</li><li>Resumo mensal, trimestral, semestral e anual</li><li>Propostas, escalas e materiais</li></ul>
+      </div>
+      <div class="rodape">© ${new Date().getFullYear()} Innova Solução e Terceirização · Recife/PE</div>
+    </div>
+    <div class="form-lado">
+      <form autocomplete="on">
+        <img class="logo-m" src="/logo.png" alt="Innova Solução e Terceirização">
+        <h1>Bem-vindo de volta</h1><p>Entre na Central Innova com seu e-mail e senha.</p>
+        <label for="innEmail">E-mail</label><input id="innEmail" type="email" autocomplete="username" placeholder="seu@email.com" required>
+        <label for="innSenha">Senha</label><input id="innSenha" type="password" autocomplete="current-password" placeholder="••••••••" required>
+        <button type="submit">Entrar</button><div class="err" id="innErr"></div>
+        <div class="seg">🔒 Acesso restrito à administração da Innova</div>
+      </form>
+    </div>`;
   document.body.appendChild(box);
 
   let resolveAuth;
