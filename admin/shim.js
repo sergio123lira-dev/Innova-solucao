@@ -42,6 +42,9 @@
   #innLogin button:active{transform:translateY(1px)}
   #innLogin button:disabled{opacity:.6;cursor:default}
   #innLogin .err{color:#c0392b;font-size:13px;min-height:18px;margin-top:12px;text-align:center}
+  #innLogin .esq{display:block;margin:14px auto 0;background:none;border:0;color:#26518b;font:600 13px 'Figtree',sans-serif;cursor:pointer;text-decoration:underline;text-underline-offset:3px;padding:0;width:auto;box-shadow:none;margin-top:14px}
+  #innLogin .esq:hover{background:none;color:#f35b13}
+  #innLogin .ok{color:#1e8449;font-size:13px;margin-top:12px;text-align:center;line-height:1.45}
   #innLogin .seg{margin-top:22px;font-size:12px;color:#8a94a0;text-align:center}
   @media (max-width:820px){
     #innLogin .lado{display:none}
@@ -68,10 +71,12 @@
     <div class="form-lado">
       <form autocomplete="on">
         <img class="logo-m" src="/logo.png" alt="Innova Solução e Terceirização">
-        <h1>Bem-vindo de volta</h1><p>Entre na Central Innova com seu e-mail e senha.</p>
-        <label for="innEmail">E-mail</label><input id="innEmail" type="email" autocomplete="username" placeholder="seu@email.com" required>
-        <label for="innSenha">Senha</label><input id="innSenha" type="password" autocomplete="current-password" placeholder="••••••••" required>
-        <button type="submit">Entrar</button><div class="err" id="innErr"></div>
+        <h1 id="innTit">Bem-vindo de volta</h1><p id="innSub">Entre na Central Innova com seu e-mail e senha.</p>
+        <div id="innCampoEmail"><label for="innEmail">E-mail</label><input id="innEmail" type="email" autocomplete="username" placeholder="seu@email.com" required></div>
+        <div id="innCampoSenha"><label for="innSenha" id="innSenhaLbl">Senha</label><input id="innSenha" type="password" autocomplete="current-password" placeholder="••••••••" required></div>
+        <div id="innCampoSenha2" style="display:none"><label for="innSenha2">Repita a nova senha</label><input id="innSenha2" type="password" autocomplete="new-password" placeholder="••••••••"></div>
+        <button type="submit" id="innBtn">Entrar</button><div class="err" id="innErr"></div><div class="ok" id="innOk"></div>
+        <button type="button" class="esq" id="innEsq">Esqueci minha senha</button>
         <div class="seg">🔒 Acesso restrito à administração da Innova</div>
       </form>
     </div>`;
@@ -97,19 +102,84 @@
     return true;
   }
 
+  // ---------- modos da tela: entrar / recuperar senha / criar nova senha ----------
+  const $ = id => document.getElementById(id);
+  let modo = 'entrar';
+  const emRecuperacao = /type=recovery/.test(location.hash);
+  function setModo(m) {
+    modo = m; $('innErr').textContent = ''; $('innOk').textContent = '';
+    const txt = {
+      entrar:    ['Bem-vindo de volta', 'Entre na Central Innova com seu e-mail e senha.', 'Entrar', 'Esqueci minha senha'],
+      recuperar: ['Esqueci minha senha', 'Digite seu e-mail. Vamos mandar um link para você criar uma senha nova.', 'Enviar link', 'Voltar para o login'],
+      nova:      ['Criar nova senha', 'Escolha a nova senha da Central Innova (mínimo 8 caracteres).', 'Salvar nova senha', '']
+    }[m];
+    $('innTit').textContent = txt[0]; $('innSub').textContent = txt[1]; $('innBtn').textContent = txt[2];
+    $('innEsq').textContent = txt[3]; $('innEsq').style.display = txt[3] ? '' : 'none';
+    $('innCampoEmail').style.display = m === 'nova' ? 'none' : '';
+    $('innEmail').required = m !== 'nova';
+    $('innCampoSenha').style.display = m === 'recuperar' ? 'none' : '';
+    $('innSenha').required = m !== 'recuperar';
+    $('innSenhaLbl').textContent = m === 'nova' ? 'Nova senha' : 'Senha';
+    $('innSenha').autocomplete = m === 'nova' ? 'new-password' : 'current-password';
+    $('innCampoSenha2').style.display = m === 'nova' ? '' : 'none';
+    $('innSenha2').required = m === 'nova';
+    $('innSenha').value = ''; $('innSenha2').value = '';
+  }
+  $('innEsq').addEventListener('click', () => setModo(modo === 'entrar' ? 'recuperar' : 'entrar'));
+
+  function motivo(error) {
+    const m = (error && error.message || '').toLowerCase();
+    if (error && error.status === 429 || /rate limit|too many/.test(m)) return 'Muitas tentativas seguidas. Espere alguns minutos e tente de novo.';
+    if (/invalid login credentials/.test(m)) return 'E-mail ou senha incorretos.';
+    if (/email not confirmed/.test(m)) return 'Este e-mail ainda não foi confirmado. Veja o e-mail de confirmação na sua caixa de entrada.';
+    if (/password should be|weak|at least/.test(m)) return 'Senha fraca: use pelo menos 8 caracteres, misturando letras e números.';
+    if (/same.*password|different from the old/.test(m)) return 'A nova senha precisa ser diferente da anterior.';
+    if (/failed to fetch|network/.test(m)) return 'Sem conexão com o servidor. Confira sua internet e tente de novo.';
+    return 'Não foi possível concluir: ' + (error && error.message || 'erro desconhecido') + '.';
+  }
+
   box.querySelector('form').addEventListener('submit', async e => {
     e.preventDefault();
-    const btn = box.querySelector('button'); const err = document.getElementById('innErr');
-    btn.disabled = true; err.textContent = '';
-    const { data, error } = await sb.auth.signInWithPassword({
-      email: document.getElementById('innEmail').value.trim(),
-      password: document.getElementById('innSenha').value
-    });
-    if (error) { err.textContent = 'E-mail ou senha incorretos.'; btn.disabled = false; return; }
-    if (!(await liberar(data.session))) btn.disabled = false;
+    const btn = $('innBtn'); const err = $('innErr'); const ok = $('innOk');
+    btn.disabled = true; err.textContent = ''; ok.textContent = '';
+    try {
+      if (modo === 'recuperar') {
+        const { error } = await sb.auth.resetPasswordForEmail($('innEmail').value.trim(), { redirectTo: location.origin + '/admin/' });
+        if (error) { err.textContent = motivo(error); return; }
+        ok.textContent = 'Pronto! Se esse e-mail estiver cadastrado, chega em instantes um link para criar a senha nova. Veja também o spam.';
+        return;
+      }
+      if (modo === 'nova') {
+        const s1 = $('innSenha').value, s2 = $('innSenha2').value;
+        if (s1.length < 8) { err.textContent = 'Use pelo menos 8 caracteres.'; return; }
+        if (s1 !== s2) { err.textContent = 'As duas senhas não são iguais.'; return; }
+        const { error } = await sb.auth.updateUser({ password: s1 });
+        if (error) { err.textContent = motivo(error); return; }
+        history.replaceState(null, '', location.pathname);
+        const { data } = await sb.auth.getSession();
+        if (data.session) await liberar(data.session); else setModo('entrar');
+        return;
+      }
+      const { data, error } = await sb.auth.signInWithPassword({
+        email: $('innEmail').value.trim(),
+        password: $('innSenha').value
+      });
+      if (error) { err.textContent = motivo(error); return; }
+      await liberar(data.session);
+    } finally { btn.disabled = false; }
   });
 
-  sb.auth.getSession().then(({ data }) => { if (data.session) liberar(data.session); });
+  if (emRecuperacao) {
+    // chegou pelo link do e-mail: pede a senha nova antes de abrir o painel
+    setModo('nova');
+    const erroLink = new URLSearchParams(location.hash.slice(1)).get('error_description');
+    if (erroLink) { setModo('recuperar'); $('innErr').textContent = 'O link expirou ou já foi usado. Peça um novo abaixo.'; }
+  } else {
+    const erroLink = new URLSearchParams(location.hash.slice(1)).get('error_description');
+    if (erroLink) { setModo('recuperar'); $('innErr').textContent = 'O link expirou ou já foi usado. Peça um novo abaixo.'; history.replaceState(null, '', location.pathname); }
+    sb.auth.getSession().then(({ data }) => { if (data.session) liberar(data.session); });
+  }
+  sb.auth.onAuthStateChange(ev => { if (ev === 'PASSWORD_RECOVERY') setModo('nova'); });
 
   // ---------- banco: API no estilo do artifact ----------
   const store = new Map();          // collection -> Map(id -> data)
