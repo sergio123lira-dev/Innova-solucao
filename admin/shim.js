@@ -24,7 +24,7 @@
   #innLogin .lado img{width:220px;max-width:70%;display:block}
   #innLogin .lado h2{margin:0 0 14px;font-size:44px;line-height:1.05;font-weight:800;letter-spacing:-.5px}
   #innLogin .lado h2 span{color:#f35b13}
-  #innLogin .lado .sub{font-size:16px;line-height:1.5;color:rgba(255,255,255,.82);max-width:420px;margin:0}
+  #innLogin .lado .sub{font-family:'Figtree',-apple-system,sans-serif !important;letter-spacing:0;font-size:16px;line-height:1.5;color:rgba(255,255,255,.82);max-width:420px;margin:0}
   #innLogin .lado ul{list-style:none;padding:0;margin:26px 0 0;display:flex;flex-direction:column;gap:10px;font-size:14px;color:rgba(255,255,255,.9)}
   #innLogin .lado li:before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:#f35b13;margin-right:10px;vertical-align:middle}
   #innLogin .lado .rodape{font-size:12px;color:rgba(255,255,255,.55)}
