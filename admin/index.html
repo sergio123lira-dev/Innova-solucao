@@ -1621,6 +1621,46 @@ Ex: proposta pra FertGroup, evento CBRA 2026, responsável Sofia. Precisa de 1 s
     });
   }
 
+
+  // Leitura do Modo rápido sem IA: cada linha com valor (R$ ou "valor ...") vira um item.
+  function lerTextoRapidoLocal(raw){
+    const out = { cliente:'', evento:'', responsavel:'', itens:[] };
+    const texto = String(raw||'');
+    const anoPadrao = (texto.match(/\b(20\d\d)\b/)||[])[1] || String(new Date().getFullYear());
+    const mCli = texto.match(/(?:proposta\s+(?:para|pra)\s+(?:o|a|os|as)?\s*|cliente[:\s]+)([^,.\n]+)/i);
+    if(mCli) out.cliente = mCli[1].trim();
+    const mEv = texto.match(/evento[:\s]+([^,\n]+?)(?:,|\.\s|\n|$)/i);
+    if(mEv) out.evento = mEv[1].trim();
+    const mResp = texto.match(/respons[áa]vel[:\s]+([^,.\n]+)/i);
+    if(mResp) out.responsavel = mResp[1].trim();
+    const iso = (d,m,a) => `${(a && a.length===2 ? '20'+a : (a||anoPadrao))}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const num = v => String(v).replace(/\./g,'').replace(',', '.');
+    texto.split(/\n+/).forEach(linhaOrig => {
+      let linha = linhaOrig.trim().replace(/^[-•*]\s*/, '');
+      const mVal = linha.match(/(?:R\$\s*|valor(?:\s+total)?(?:\s+de)?\s*(?:R\$)?\s*)(\d{1,3}(?:\.\d{3})*(?:,\d{1,2})?|\d+(?:,\d{1,2})?)(?!.*R\$)/i);
+      if(!mVal) return;
+      const datas = [...linha.matchAll(/\b(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b/g)].map(m => iso(m[1], m[2], m[3]));
+      let dataIni = datas[0] || '', dataFim = datas[datas.length-1] || dataIni;
+      const qtd = parseInt((linha.match(/^(\d+)\s+\D/)||[])[1] || '1', 10);
+      let tipo = 'total';
+      if(!/valor\s+total|total\s+de/i.test(linha)){
+        if(/di[áa]ria|por\s+dia|por\s+turno/i.test(linha)) tipo = 'diaria';
+        else if(/\bpor\s+\w+|\bcada\b/i.test(linha)) tipo = 'unidade';
+      }
+      // descrição: a linha sem o trecho de datas e de valor
+      let desc = linha
+        .replace(/,?\s*(?:de\s+)?\d{1,2}\/\d{1,2}(?:\/\d{2,4})?\s*(?:a|até)\s*\d{1,2}\/\d{1,2}(?:\/\d{2,4})?/gi, '')
+        .replace(/,\s*(?:no\s+)?dia\s+\d{1,2}\/\d{1,2}(?:\/\d{2,4})?/gi, '')
+        .replace(/,?\s*(?:valor(?:\s+total)?(?:\s+de)?\s*)?R\$\s*[\d.,]+.*$/i, '')
+        .replace(/,?\s*valor(?:\s+total)?(?:\s+de)?\s*[\d.,]+.*$/i, '')
+        .replace(/[\s,\-–]+$/, '')
+        .replace(/,?\s*(?:di[áa]ria(?:\s+de)?|valor(?:\s+por\s+\S+)?(?:\s+de)?)\s*$/i, '')
+        .replace(/[\s,\-–]+$/, '').trim();
+      out.itens.push({ desc, dataIni, dataFim, quantidade: String(qtd), valorMencionado: num(mVal[1]).replace('.', ','), tipoValor: tipo });
+    });
+    return out;
+  }
+
   function addItemRow(desc='', dataIni='', dataFim='', valor=''){
     itemCounter++;
     const id = 'item' + itemCounter;
@@ -1664,12 +1704,6 @@ Ex: proposta pra FertGroup, evento CBRA 2026, responsável Sofia. Precisa de 1 s
     let sample = null;
     try{ sample = await claude.use('sample'); }catch(err){ sample = null; }
 
-    if(!sample){
-      toast('Leitura inteligente indisponível aqui — preenche os campos abaixo manualmente.');
-      btn.textContent = originalLabel;
-      btn.disabled = false;
-      return;
-    }
 
     const prompt = `Extraia os dados de uma proposta comercial a partir do texto livre abaixo (pode estar em qualquer ordem, com ou sem rótulos, informal). Retorne APENAS um JSON, sem nenhum texto antes ou depois, no formato exato:
 {"cliente": "string ou vazio", "evento": "string ou vazio", "responsavel": "string ou vazio", "itens": [{"desc": "string", "dataIni": "AAAA-MM-DD ou vazio", "dataFim": "AAAA-MM-DD ou vazio", "quantidade": "número inteiro, ex: 2", "valorMencionado": "número com vírgula decimal, sem R$, ex: 370,00", "tipoValor": "total ou unidade ou diaria"}]}
@@ -1705,13 +1739,13 @@ ${raw}
 """`;
 
     let result = null;
-    try{
-      result = await sample.json(prompt);
-    }catch(err){
-      toast(err && err.code === 'not_granted' ? 'Você não permitiu o uso da IA aqui.' : 'Não consegui interpretar o texto agora. Tenta de novo ou preenche manualmente.');
-      btn.textContent = originalLabel;
-      btn.disabled = false;
-      return;
+    if(sample){
+      try{ result = await sample.json(prompt); }catch(err){ result = null; }
+    }
+    // sem IA (site publicado) ou se a IA falhar: leitura direta do texto, linha por linha
+    if(!result || !result.itens || result.itens.length === 0){
+      const local = lerTextoRapidoLocal(raw);
+      if(local.itens.length || local.cliente) result = local;
     }
 
     debugLog('MODO RÁPIDO — texto que você escreveu:\n' + raw);
